@@ -163,7 +163,9 @@ function updateBaseline(force = false) {
   const baseClose = viewRows[index].close;
   const end = Math.min(viewRows.length, index + WINDOW);
   for (let i = Math.max(0, index - 1); i < end; i++) {
-    setPctCell(tbodyEl.rows[i].cells[3], changeToBase(viewRows[i].close, baseClose));
+    const tr = tbodyEl.rows[i];
+    tr.cells[0].textContent = i >= index ? String(i - index + 1) : '';
+    setPctCell(tr.cells[4], changeToBase(viewRows[i].close, baseClose));
   }
 
   if (baseIndex >= 0) tbodyEl.rows[baseIndex]?.classList.remove('sc-base');
@@ -218,7 +220,7 @@ function render(stock, name, rows) {
   table.className = 'sc-table';
   tableEl = table;
   const headerRow = table.createTHead().insertRow();
-  ['日期', '收盘(前复权)', '当日涨跌幅', '较基准'].forEach((text) => {
+  ['编号', '日期', '收盘(前复权)', '当日涨跌幅', '较基准'].forEach((text) => {
     const th = document.createElement('th');
     th.scope = 'col';
     th.textContent = text;
@@ -228,6 +230,7 @@ function render(stock, name, rows) {
   tbodyEl = table.createTBody();
   for (const row of display) {
     const tr = tbodyEl.insertRow();
+    tr.insertCell(); // 编号会在基准变化时写入
     tr.insertCell().textContent = row.date;
     tr.insertCell().textContent = row.close.toFixed(2);
     setPctCell(tr.insertCell(), row.dayPct);

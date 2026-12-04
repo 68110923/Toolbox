@@ -82,7 +82,14 @@
   border-bottom: 0.5px solid var(--color-border);
 }
 .tool-stock-calculator .sc-table th:first-child,
-.tool-stock-calculator .sc-table td:first-child { text-align: left; }
+.tool-stock-calculator .sc-table td:first-child { width: 34px; text-align: center; }
+.tool-stock-calculator .sc-table th:nth-child(2),
+.tool-stock-calculator .sc-table td:nth-child(2) { text-align: left; }
+.tool-stock-calculator .sc-table tbody td:first-child {
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.tool-stock-calculator .sc-table tbody tr.sc-base td:first-child { color: var(--color-primary); }
 .tool-stock-calculator .sc-table thead th {
   position: sticky;
   top: 0;
@@ -133,6 +140,8 @@
   .tool-stock-calculator .sc-table { font-size: 0.72rem; }
   .tool-stock-calculator .sc-table thead th { padding: 0 8px; font-size: 0.66rem; }
   .tool-stock-calculator .sc-table tbody td { padding: 0 8px; }
+  .tool-stock-calculator .sc-table th:first-child,
+  .tool-stock-calculator .sc-table td:first-child { width: 24px; }
   .tool-stock-calculator .sc-note { display: none; }
 }
 
