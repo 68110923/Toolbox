@@ -61,6 +61,7 @@ class App {
       nav.appendChild(createElement('button', {
         className: 'sidebar-item',
         dataset: { route: `/${tool.id}` },
+        title: tool.description,
         onclick: () => router.navigate(`/${tool.id}`)
       }, [
         createElement('span', { className: 'sidebar-item-icon' }, tool.icon),

@@ -1,13 +1,17 @@
 /**
  * Toolbox — Stock Change Calculator
- * 查询沪深 A 股最近 30 个交易日，展示每日涨跌幅和到最新收盘的涨跌幅
+ * 查询沪深 A 股历史行情，滑动时以窗口内最新日期为基准重算涨跌幅
  */
 
-const DAYS = 30;
+const HISTORY = 640; // 腾讯 K 线接口单次请求上限
+const WINDOW = 30; // 参与计算的窗口最多 30 个交易日
+
 const KLINE_URL = 'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get';
 const SEARCH_URL = 'https://smartbox.gtimg.cn/s3/';
 
 let inputEl, submitEl, statusEl, outputEl, loading = false;
+let scrollEl, tbodyEl, baselineDateEl, baselineCloseEl;
+let viewRows = [], rowHeight = 34, baseIndex = -1, scrollRaf = 0;
 
 // ─── 纯函数（供 tests/stock-calculator.test.js 使用） ─────
 
@@ -35,30 +39,24 @@ export function pickStock(stocks, query) {
 }
 
 /**
- * 计算涨跌幅
  * rows 为腾讯 K 线数组 [日期, 开盘, 收盘, ...]，按时间升序
+ * 返回全部有效行，并计算当日涨跌幅
  */
-export function buildRows(rows, days = DAYS) {
+export function buildRows(rows) {
   const valid = [];
   for (const row of rows) {
     const close = Number(row[2]);
     if (Number.isFinite(close) && close > 0) valid.push({ date: row[0], close });
   }
-  if (!valid.length) return [];
+  return valid.map((row, i) => ({
+    ...row,
+    dayPct: i > 0 ? ((row.close - valid[i - 1].close) / valid[i - 1].close) * 100 : null,
+  }));
+}
 
-  const latest = valid[valid.length - 1].close;
-  const start = Math.max(0, valid.length - days);
-  const result = [];
-  for (let i = start; i < valid.length; i++) {
-    const prev = i > 0 ? valid[i - 1].close : null;
-    result.push({
-      date: valid[i].date,
-      close: valid[i].close,
-      dayPct: prev ? ((valid[i].close - prev) / prev) * 100 : null,
-      toLatestPct: ((latest - valid[i].close) / valid[i].close) * 100,
-    });
-  }
-  return result;
+/** close 到 baseClose 的涨跌幅 */
+export function changeToBase(close, baseClose) {
+  return baseClose > 0 && close > 0 ? ((baseClose - close) / close) * 100 : null;
 }
 
 // ─── 数据请求 ────────────────────────────────────────────
@@ -94,8 +92,8 @@ async function fetchKline(stock) {
   let res;
   try {
     res = await fetch(
-      `${KLINE_URL}?param=${stock.secid},day,,,${DAYS + 1},qfq`,
-      { signal: AbortSignal.timeout(10000) }
+      `${KLINE_URL}?param=${stock.secid},day,,,${HISTORY},qfq`,
+      { signal: AbortSignal.timeout(15000) }
     );
   } catch {
     throw new Error('行情请求超时或网络错误，请稍后重试');
@@ -104,7 +102,7 @@ async function fetchKline(stock) {
 
   const json = await res.json().catch(() => null);
   const node = json?.data?.[stock.secid];
-  const rows = node?.qfqday || node?.day;
+  const rows = node?.qfqday?.length ? node.qfqday : node?.day;
   if (!Array.isArray(rows) || rows.length === 0) {
     throw new Error('暂无行情数据，可能已停牌或代码有误');
   }
@@ -114,24 +112,54 @@ async function fetchKline(stock) {
 // ─── UI ─────────────────────────────────────────────────
 
 function setStatus(text, isError = false) {
+  if (!statusEl) return;
   statusEl.textContent = text;
   statusEl.classList.toggle('sc-error', isError);
 }
 
-function addPctCell(tr, pct) {
-  const td = tr.insertCell();
+function setPctCell(td, pct) {
   if (pct == null || !Number.isFinite(pct)) {
     td.textContent = '—';
+    td.className = '';
     return;
   }
   const rounded = Math.round(pct * 100) / 100;
   td.textContent = `${rounded > 0 ? '+' : ''}${rounded.toFixed(2)}%`;
-  if (rounded > 0) td.className = 'sc-up';
-  else if (rounded < 0) td.className = 'sc-down';
+  td.className = rounded > 0 ? 'sc-up' : rounded < 0 ? 'sc-down' : '';
+}
+
+/** 滑动后以列表顶部（窗口内最新）的收盘价为基准重算 */
+function updateBaseline(force = false) {
+  if (!scrollEl || !tbodyEl || !viewRows.length) return;
+
+  const index = Math.min(
+    viewRows.length - 1,
+    Math.max(0, Math.round(scrollEl.scrollTop / rowHeight))
+  );
+  if (!force && index === baseIndex) return;
+
+  const baseClose = viewRows[index].close;
+  const end = Math.min(viewRows.length, index + WINDOW);
+  for (let i = Math.max(0, index - 1); i < end; i++) {
+    setPctCell(tbodyEl.rows[i].cells[3], changeToBase(viewRows[i].close, baseClose));
+  }
+
+  if (baseIndex >= 0) tbodyEl.rows[baseIndex]?.classList.remove('sc-base');
+  tbodyEl.rows[index].classList.add('sc-base');
+  baseIndex = index;
+  baselineDateEl.textContent = viewRows[index].date;
+  baselineCloseEl.textContent = baseClose.toFixed(2);
 }
 
 function render(stock, name, rows) {
-  const latest = rows[rows.length - 1];
+  if (!outputEl) return;
+  const display = rows.slice().reverse(); // 最新在前，向下滑动查看更早日期
+  viewRows = display;
+  baseIndex = -1;
+  if (scrollRaf) {
+    cancelAnimationFrame(scrollRaf);
+    scrollRaf = 0;
+  }
 
   outputEl.innerHTML = '';
   const card = document.createElement('div');
@@ -143,31 +171,60 @@ function render(stock, name, rows) {
   title.textContent = `${name}（${stock.code}）`;
   const meta = document.createElement('span');
   meta.className = 'sc-meta';
-  meta.textContent = `最新 ${latest.date} · 收盘 ${latest.close.toFixed(2)}`;
+  meta.textContent = `最新 ${display[0].date} · 收盘 ${display[0].close.toFixed(2)}`;
   head.append(title, meta);
+
+  const baseline = document.createElement('div');
+  baseline.className = 'sc-baseline';
+  const baselineText = document.createElement('span');
+  baselineText.append('基准日 ');
+  baselineDateEl = document.createElement('strong');
+  baselineCloseEl = document.createElement('strong');
+  baselineText.append(baselineDateEl, ' · 收盘 ', baselineCloseEl);
+  const hint = document.createElement('span');
+  hint.className = 'sc-baseline-hint';
+  hint.textContent = '上下滑动切换基准';
+  baseline.append(baselineText, hint);
+
+  scrollEl = document.createElement('div');
+  scrollEl.className = 'sc-scroll';
+  scrollEl.tabIndex = 0;
+  scrollEl.setAttribute('role', 'region');
+  scrollEl.setAttribute('aria-label', '行情列表，上下滚动切换基准日');
 
   const table = document.createElement('table');
   table.className = 'sc-table';
   const headerRow = table.createTHead().insertRow();
-  ['日期', '收盘(前复权)', '当日涨跌幅', '至最新'].forEach((text) => {
+  ['日期', '收盘(前复权)', '当日涨跌幅', '较基准'].forEach((text) => {
     const th = document.createElement('th');
     th.scope = 'col';
     th.textContent = text;
     headerRow.appendChild(th);
   });
 
-  const tbody = table.createTBody();
-  for (let i = rows.length - 1; i >= 0; i--) {
-    const row = rows[i];
-    const tr = tbody.insertRow();
+  tbodyEl = table.createTBody();
+  for (const row of display) {
+    const tr = tbodyEl.insertRow();
     tr.insertCell().textContent = row.date;
     tr.insertCell().textContent = row.close.toFixed(2);
-    addPctCell(tr, row.dayPct);
-    addPctCell(tr, row.toLatestPct);
+    setPctCell(tr.insertCell(), row.dayPct);
+    tr.insertCell().textContent = '—';
   }
 
-  card.append(head, table);
+  scrollEl.appendChild(table);
+  card.append(head, baseline, scrollEl);
   outputEl.appendChild(card);
+
+  rowHeight = tbodyEl.rows[0]?.getBoundingClientRect().height || 34;
+  updateBaseline(true);
+
+  scrollEl.addEventListener('scroll', () => {
+    if (scrollRaf) return;
+    scrollRaf = requestAnimationFrame(() => {
+      scrollRaf = 0;
+      updateBaseline();
+    });
+  });
 }
 
 async function query() {
@@ -216,7 +273,7 @@ async function query() {
     setStatus('');
   } finally {
     loading = false;
-    submitEl.disabled = false;
+    if (submitEl) submitEl.disabled = false;
   }
 }
 
@@ -238,9 +295,17 @@ export function init(container) {
 }
 
 export function destroy() {
+  if (scrollRaf) cancelAnimationFrame(scrollRaf);
+  scrollRaf = 0;
   inputEl = null;
   submitEl = null;
   statusEl = null;
   outputEl = null;
+  scrollEl = null;
+  tbodyEl = null;
+  baselineDateEl = null;
+  baselineCloseEl = null;
+  viewRows = [];
+  baseIndex = -1;
   loading = false;
 }

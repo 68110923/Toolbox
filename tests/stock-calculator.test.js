@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSmartbox, pickStock, buildRows } from '../tools/stock-calculator/script.js';
+import {
+  parseSmartbox,
+  pickStock,
+  buildRows,
+  changeToBase,
+} from '../tools/stock-calculator/script.js';
 
 test('parseSmartbox keeps only SH/SZ A shares and decodes names', () => {
   const raw = [
@@ -29,23 +34,27 @@ test('pickStock prefers an exact name or code match', () => {
   assert.equal(pickStock([], '平安'), null);
 });
 
-test('buildRows computes daily and to-latest percentages for the last N days', () => {
+test('buildRows keeps all rows and computes daily percentages', () => {
   const rows = [
     ['2026-01-01', '100', '100'],
     ['2026-01-02', '110', '110'],
     ['2026-01-05', '99', '99'],
     ['2026-01-06', '108.9', '108.9'],
   ];
-  const result = buildRows(rows, 2);
+  const result = buildRows(rows);
 
-  assert.equal(result.length, 2);
-  assert.equal(result[0].date, '2026-01-05');
-  assert.equal(result[0].close, 99);
-  assert.ok(Math.abs(result[0].dayPct - -10) < 1e-9);
-  assert.ok(Math.abs(result[0].toLatestPct - 10) < 1e-9);
-  assert.equal(result[1].date, '2026-01-06');
-  assert.ok(Math.abs(result[1].dayPct - 10) < 1e-9);
-  assert.equal(result[1].toLatestPct, 0);
+  assert.equal(result.length, 4);
+  assert.equal(result[0].dayPct, null);
+  assert.equal(result[1].dayPct, 10);
+  assert.ok(Math.abs(result[2].dayPct - -10) < 1e-9);
+  assert.ok(Math.abs(result[3].dayPct - 10) < 1e-9);
+});
+
+test('changeToBase computes the change from a close to the baseline close', () => {
+  assert.equal(changeToBase(100, 110), 10);
+  assert.ok(Math.abs(changeToBase(110, 100) - -9.090909090909092) < 1e-9);
+  assert.equal(changeToBase(100, 0), null);
+  assert.equal(changeToBase(0, 100), null);
 });
 
 test('buildRows handles short history and invalid closes', () => {
@@ -55,5 +64,4 @@ test('buildRows handles short history and invalid closes', () => {
   const single = buildRows([['2026-01-01', '100', '100']]);
   assert.equal(single.length, 1);
   assert.equal(single[0].dayPct, null);
-  assert.equal(single[0].toLatestPct, 0);
 });
