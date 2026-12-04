@@ -1,6 +1,32 @@
 /* tools/stock-calculator/style.css */
 .tool-stock-calculator h2 { margin-bottom: 18px; }
 
+.tool-stock-calculator .sc-search {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.tool-stock-calculator .sc-search .input { padding-right: 44px; }
+.tool-stock-calculator .sc-search-btn {
+  position: absolute;
+  top: 50%;
+  right: 3px;
+  transform: translateY(-50%);
+  width: 34px; height: 34px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  color: var(--color-primary);
+  transition: background 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
+}
+@media (hover: hover) {
+  .tool-stock-calculator .sc-search-btn:hover { background: var(--color-surface-hover); }
+}
+.tool-stock-calculator .sc-search-btn:active { transform: translateY(-50%) scale(0.94); }
+.tool-stock-calculator .sc-search-btn:disabled { opacity: 0.45; cursor: default; }
+.tool-stock-calculator .sc-search-btn:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 1px; }
+.tool-stock-calculator .sc-search-btn .icon { width: 19px; height: 19px; }
+
 .tool-stock-calculator .sc-status {
   min-height: 20px;
   margin-bottom: 8px;
