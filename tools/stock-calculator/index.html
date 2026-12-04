@@ -1,0 +1,17 @@
+<div class="tool-page tool-stock-calculator" id="tool-app">
+  <h2>📈 股票涨幅计算器</h2>
+  <p class="tool-subtitle">输入沪深 A 股名称或 6 位代码，查看最近 30 个交易日的涨跌幅</p>
+
+  <div class="tool-section">
+    <label>股票名称 / 代码</label>
+    <div class="tool-row">
+      <input type="text" class="input" id="sc-input" placeholder="例如：贵州茅台 / 600519" autocomplete="off" enterkeyhint="search" />
+      <button class="btn btn-primary" id="sc-submit">🔍 查询</button>
+    </div>
+  </div>
+
+  <div class="sc-status" id="sc-status"></div>
+  <div id="sc-output"></div>
+
+  <p class="sc-note">数据来自腾讯财经，价格为前复权，仅供参考，不构成投资建议。</p>
+</div>

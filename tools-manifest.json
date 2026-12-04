@@ -31,6 +31,14 @@
       "icon": "📅",
       "path": "/tools/date-replacer/",
       "keywords": ["日期替换", "同花顺", "策略", "交易日", "A股"]
+    },
+    {
+      "id": "stock-calculator",
+      "name": "股票涨幅计算",
+      "description": "查询沪深A股最近30个交易日，每天到最新收盘的涨跌幅",
+      "icon": "📈",
+      "path": "/tools/stock-calculator/",
+      "keywords": ["股票", "涨幅", "涨跌幅", "A股", "行情"]
     }
   ]
 }
