@@ -115,14 +115,15 @@ class App {
 
   _setupRoutes() {
     router.on('/', async () => {
+      state.set('currentTool', null);
       await toolLoader.destroy();
       await this._renderHomepage();
-      state.set('currentTool', null);
     });
 
     router.on('*', async (route) => {
       if (route.path === '/') return;
       const toolId = route.path.replace(/^\//, '');
+      state.set('currentTool', toolId);
       await toolLoader.load(toolId);
     });
   }
