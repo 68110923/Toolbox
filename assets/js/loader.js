@@ -3,13 +3,12 @@
  * 动态加载工具 HTML/CSS/JS，管理工具生命周期
  */
 
-import state from './core/state.js';
-
 class ToolLoader {
   constructor() {
     this._currentModule = null;
     this._currentToolId = null;
     this._container = null;
+    this._loadSeq = 0;
   }
 
   setContainer(container) {
@@ -19,7 +18,9 @@ class ToolLoader {
   }
 
   async load(toolId) {
-    await this.destroy();
+    const seq = ++this._loadSeq;
+    await this.destroy(false);
+    if (seq !== this._loadSeq) return;
 
     this._currentToolId = toolId;
     const container = this._container;
@@ -37,21 +38,24 @@ class ToolLoader {
 
       const htmlResp = await fetch(`${toolPath}/index.html?v=${Date.now()}`);
       if (!htmlResp.ok) throw new Error(`HTTP ${htmlResp.status}`);
+      if (seq !== this._loadSeq) return;
       const html = await htmlResp.text();
+      if (seq !== this._loadSeq) return;
       container.innerHTML = html;
       container.classList.add('fade-in');
 
       this._loadCSS(toolId, `${toolPath}/style.css?v=${Date.now()}`);
 
       const module = await import(`${toolPath}/script.js?v=${Date.now()}`);
+      if (seq !== this._loadSeq) return;
       this._currentModule = module;
 
       if (typeof module.init === 'function') {
         await module.init(container);
       }
-
-      state.set('currentTool', toolId);
+      if (seq !== this._loadSeq) return;
     } catch (err) {
+      if (seq !== this._loadSeq) return;
       console.error(`[Loader] Failed to load tool "${toolId}":`, err);
       container.innerHTML = `
         <div class="tool-error fade-in">
@@ -63,7 +67,8 @@ class ToolLoader {
     }
   }
 
-  async destroy() {
+  async destroy(cancelPending = true) {
+    if (cancelPending) this._loadSeq++;
     if (this._currentModule && typeof this._currentModule.destroy === 'function') {
       try { await this._currentModule.destroy(); } catch (e) { console.warn('[Loader] destroy error:', e); }
     }

@@ -4,7 +4,7 @@
 
 import { router } from './core/router.js';
 import state from './core/state.js';
-import { toolLoader } from './loader.js?v=20261204';
+import { toolLoader } from './loader.js?v=20261204c';
 import { storage } from './utils/storage.js';
 import { $, createElement } from './utils/dom.js';
 import { icon } from './utils/icons.js';

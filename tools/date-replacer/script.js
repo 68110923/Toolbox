@@ -210,6 +210,7 @@ function showToast(message) {
 }
 
 function renderResults(results) {
+  if (!outputEl) return;
   outputEl.innerHTML = '';
 
   if (results.length === 0) {
@@ -264,6 +265,7 @@ function escapeHtml(str) {
 // ─── 主逻辑 ────────────────────────────────────────────────
 
 function generate() {
+  if (!inputEl || !statusEl) return;
   const text = inputEl.value.trim();
   if (!text) {
     statusEl.textContent = '⚠️ 请输入策略文本';
@@ -275,10 +277,12 @@ function generate() {
   statusEl.textContent = `⏳ 正在生成 ${count} 个版本...`;
 
   setTimeout(async () => {
+    if (!inputEl || !statusEl) return;
     // 确保节假日数据已加载
     if (!_holidays) {
       await loadHolidays();
     }
+    if (!outputEl || !statusEl) return;
 
     const tradingDates = generateTradingDates(count + 10);
     const results = [];
@@ -312,10 +316,11 @@ export function init(container) {
   container.querySelector('#dr-paste').addEventListener('click', async () => {
     try {
       const text = await navigator.clipboard.readText();
+      if (!inputEl) return;
       inputEl.value = text;
-      statusEl.textContent = '📋 已粘贴';
+      if (statusEl) statusEl.textContent = '📋 已粘贴';
     } catch {
-      statusEl.textContent = '⚠️ 粘贴失败，请手动 Ctrl+V';
+      if (statusEl) statusEl.textContent = '⚠️ 粘贴失败，请手动 Ctrl+V';
     }
   });
 
@@ -326,10 +331,10 @@ export function init(container) {
 
   // 异步加载节假日数据
   loadHolidays().then(() => {
-    statusEl.textContent = '✓ 已加载交易日历（含节假日排除）';
+    if (statusEl) statusEl.textContent = '✓ 已加载交易日历（含节假日排除）';
   }).catch(() => {
     // fallback 数据已自动使用
-    statusEl.textContent = '就绪，输入文本后点击生成';
+    if (statusEl) statusEl.textContent = '就绪，输入文本后点击生成';
   });
 }
 
