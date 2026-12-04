@@ -1,44 +1,22 @@
 {
   "tools": [
     {
-      "id": "json-formatter",
-      "name": "JSON 格式化",
-      "description": "格式化、验证和压缩 JSON 数据，支持语法高亮和错误定位",
-      "icon": "🔧",
-      "path": "/tools/json-formatter/",
-      "keywords": ["json", "格式化", "验证", "压缩"]
-    },
-    {
-      "id": "timestamp-converter",
-      "name": "时间戳转换",
-      "description": "Unix 时间戳与日期时间双向转换，支持秒/毫秒",
-      "icon": "⏱",
-      "path": "/tools/timestamp-converter/",
-      "keywords": ["timestamp", "时间戳", "unix", "日期转换"]
-    },
-    {
-      "id": "uuid-generator",
-      "name": "UUID 生成器",
-      "description": "生成 v4 UUID，支持批量生成和一键复制",
-      "icon": "🔑",
-      "path": "/tools/uuid-generator/",
-      "keywords": ["uuid", "guid", "生成器", "唯一标识"]
+      "id": "stock-calculator",
+      "name": "股票涨幅计算",
+      "shortName": "股票涨幅",
+      "description": "输入股票名称或代码，滑动查看以任意交易日为基准的涨跌幅",
+      "icon": "chart",
+      "path": "/tools/stock-calculator/",
+      "keywords": ["股票", "涨幅", "涨跌幅", "A股", "行情"]
     },
     {
       "id": "date-replacer",
       "name": "日期替换",
+      "shortName": "日期替换",
       "description": "将策略文本中的今天/昨天/前天等替换为实际A股交易日",
-      "icon": "📅",
+      "icon": "calendar",
       "path": "/tools/date-replacer/",
       "keywords": ["日期替换", "同花顺", "策略", "交易日", "A股"]
-    },
-    {
-      "id": "stock-calculator",
-      "name": "股票涨幅计算",
-      "description": "输入股票名称或代码，滑动查看以任意交易日为基准的涨跌幅",
-      "icon": "📈",
-      "path": "/tools/stock-calculator/",
-      "keywords": ["股票", "涨幅", "涨跌幅", "A股", "行情"]
     }
   ]
 }

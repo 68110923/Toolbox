@@ -5,12 +5,13 @@
 
 const HISTORY = 640; // 腾讯 K 线接口单次请求上限
 const WINDOW = 30; // 参与计算的窗口最多 30 个交易日
+const MOBILE_MIN_ROWS = 18; // 手机端结果区至少容纳 18 行
 
 const KLINE_URL = 'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get';
 const SEARCH_URL = 'https://smartbox.gtimg.cn/s3/';
 
 let inputEl, submitEl, statusEl, outputEl, loading = false;
-let scrollEl, tbodyEl, baselineDateEl, baselineCloseEl;
+let scrollEl, tableEl, tbodyEl, baselineDateEl, baselineCloseEl;
 let viewRows = [], rowHeight = 34, baseIndex = -1, scrollRaf = 0;
 
 // ─── 纯函数（供 tests/stock-calculator.test.js 使用） ─────
@@ -128,6 +129,27 @@ function setPctCell(td, pct) {
   td.className = rounded > 0 ? 'sc-up' : rounded < 0 ? 'sc-down' : '';
 }
 
+/** 手机端让结果区填满剩余视口，并保证至少 18 行 */
+function fitMobileHeight() {
+  if (!scrollEl || !tableEl) return;
+
+  if (!window.matchMedia('(max-width: 768px)').matches) {
+    scrollEl.style.height = '';
+    scrollEl.style.maxHeight = '';
+    return;
+  }
+
+  const headH = tableEl.tHead?.getBoundingClientRect().height || 0;
+  const minHeight = MOBILE_MIN_ROWS * rowHeight + headH;
+  const vv = window.visualViewport;
+  const viewportHeight = vv ? vv.height : window.innerHeight;
+  const top = scrollEl.getBoundingClientRect().top - (vv ? vv.offsetTop : 0);
+  const available = viewportHeight - top - 8;
+  scrollEl.style.height = `${Math.max(available, minHeight)}px`;
+  scrollEl.style.maxHeight = 'none';
+  updateBaseline(true);
+}
+
 /** 滑动后以列表顶部（窗口内最新）的收盘价为基准重算 */
 function updateBaseline(force = false) {
   if (!scrollEl || !tbodyEl || !viewRows.length) return;
@@ -194,6 +216,7 @@ function render(stock, name, rows) {
 
   const table = document.createElement('table');
   table.className = 'sc-table';
+  tableEl = table;
   const headerRow = table.createTHead().insertRow();
   ['日期', '收盘(前复权)', '当日涨跌幅', '较基准'].forEach((text) => {
     const th = document.createElement('th');
@@ -217,11 +240,15 @@ function render(stock, name, rows) {
 
   rowHeight = tbodyEl.rows[0]?.getBoundingClientRect().height || 34;
   updateBaseline(true);
+  fitMobileHeight();
 
   // 手机端把结果滚到视口内，滚动区域才能正常触摸滑动
   if (window.matchMedia('(max-width: 768px)').matches) {
     inputEl?.blur();
-    setTimeout(() => card.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
+    setTimeout(() => {
+      card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setTimeout(fitMobileHeight, 500);
+    }, 80);
   }
 
   scrollEl.addEventListener('scroll', () => {
@@ -302,9 +329,13 @@ export function init(container) {
       query();
     }
   });
+  window.addEventListener('resize', fitMobileHeight);
+  window.visualViewport?.addEventListener('resize', fitMobileHeight);
 }
 
 export function destroy() {
+  window.removeEventListener('resize', fitMobileHeight);
+  window.visualViewport?.removeEventListener('resize', fitMobileHeight);
   if (scrollRaf) cancelAnimationFrame(scrollRaf);
   scrollRaf = 0;
   inputEl = null;
@@ -312,6 +343,7 @@ export function destroy() {
   statusEl = null;
   outputEl = null;
   scrollEl = null;
+  tableEl = null;
   tbodyEl = null;
   baselineDateEl = null;
   baselineCloseEl = null;

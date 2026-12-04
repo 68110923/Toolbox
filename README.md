@@ -1,6 +1,6 @@
 # 🔧 Toolbox
 
-> 在线开发工具集合 — 纯前端，零依赖，浏览器中即开即用。
+> A 股行情与策略工具 — 纯前端，零依赖，浏览器中即开即用。
 
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-deployed-blue)](https://68110923.github.io/Toolbox/)
 
@@ -8,11 +8,8 @@
 
 | 工具 | 描述 |
 |------|------|
-| 🔧 **JSON 格式化** | 格式化、验证和压缩 JSON 数据，支持语法高亮 |
-| ⏱ **时间戳转换** | Unix 时间戳与日期时间双向转换，支持秒/毫秒 |
-| 🔑 **UUID 生成器** | 生成 v4 UUID，支持批量生成（最多100个）和一键复制 |
-| 📅 **日期替换** | 将策略文本中的今天/昨天/前天替换为实际 A 股交易日 |
 | 📈 **股票涨幅计算** | 输入股票名称或代码，滑动查看以任意交易日为基准的涨跌幅 |
+| 📅 **日期替换** | 将策略文本中的今天/昨天/前天替换为实际 A 股交易日 |
 
 ## 本地开发
 
@@ -37,7 +34,7 @@ python3 -m http.server 8080
    - `index.html` — 工具 UI（使用 `.tool-{name}` 类名前缀）
    - `style.css` — 工具专属样式（`.tool-{name}` 前缀避免污染）
    - `script.js` — 工具逻辑（见下方模板）
-3. 在 `tools-manifest.json` 中添加工具信息
+3. 在 `tools-manifest.json` 中添加工具信息，`icon` 使用 `assets/js/utils/icons.js` 中的图标名（如 `chart`、`calendar`）
 
 ### 工具脚本模板
 
@@ -49,15 +46,6 @@ export function init(container) {
 export function destroy() {
   // 清理定时器、解绑事件、重置状态
 }
-```
-
-### 添加流程
-
-```bash
-# 1. 复制模板
-cp -r tools/_template/ tools/my-tool/
-# 2. 编辑三个文件
-# 3. 修改 tools-manifest.json 添加工具信息
 ```
 
 ## 技术栈
@@ -76,25 +64,26 @@ Toolbox/
 ├── 404.html                # 404 错误页（含 SPA 重定向）
 ├── .nojekyll               # 禁用 Jekyll
 ├── tools-manifest.json     # 工具注册清单
+├── package.json            # 仅用于本地测试
 ├── assets/
 │   ├── css/
 │   │   └── main.css        # 全局样式（主题 + 布局 + 组件）
-│   ├── js/
-│   │   ├── core/
-│   │   │   ├── router.js   # 哈希路由
-│   │   │   └── state.js    # 状态管理
-│   │   ├── utils/
-│   │   │   ├── dom.js      # DOM 工具
-│   │   │   ├── storage.js  # localStorage 封装
-│   │   │   └── helpers.js  # 通用辅助函数
-│   │   ├── loader.js       # 工具动态加载器
-│   │   └── main.js         # 入口文件
-│   └── icons/
+│   └── js/
+│       ├── core/
+│       │   ├── router.js   # 哈希路由
+│       │   └── state.js    # 状态管理
+│       ├── utils/
+│       │   ├── dom.js      # DOM 工具
+│       │   ├── icons.js    # SVG 图标
+│       │   └── storage.js  # localStorage 封装
+│       ├── loader.js       # 工具动态加载器
+│       └── main.js         # 入口文件
+├── tests/
+│   └── stock-calculator.test.js
 ├── tools/
 │   ├── _template/          # 工具模板
-│   ├── json-formatter/     # JSON 格式化工具
-│   ├── timestamp-converter/ # 时间戳转换工具
-│   └── uuid-generator/     # UUID 生成工具
+│   ├── stock-calculator/   # 股票涨幅计算
+│   └── date-replacer/      # 策略日期替换
 └── README.md
 ```
 
@@ -110,9 +99,10 @@ Toolbox/
 
 ## 设计语言
 
-- **风格：** macOS 极简基底 + 紫蓝渐变（`#667EEA` → `#764BA2`）活力点缀
-- **布局：** 左侧固定导航栏 + 顶部面包屑 + 内容区 + 底部
-- **响应式：** 移动端（<768px）汉堡菜单 / 平板端（768-1024px）图标栏 / 桌面端（>1024px）完整侧栏
+- **风格：** iOS 风格 — 系统字体、毛玻璃侧栏与顶栏、分组卡片、系统蓝主色
+- **导航：** 桌面端分组侧栏；移动端顶部胶囊分段导航，无需抽屉菜单
+- **图标：** 统一使用内联 SVG，亮/暗主题切换使用太阳/月亮图标
+- **响应式：** 移动端结果表格按行吸附，股票行情区至少容纳 18 行
 - **字体：** system-ui / -apple-system 字体堆栈
 
 ## License
