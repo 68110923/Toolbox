@@ -134,7 +134,7 @@ function updateBaseline(force = false) {
 
   const index = Math.min(
     viewRows.length - 1,
-    Math.max(0, Math.round(scrollEl.scrollTop / rowHeight))
+    Math.max(0, Math.ceil(scrollEl.scrollTop / rowHeight))
   );
   if (!force && index === baseIndex) return;
 
@@ -218,6 +218,12 @@ function render(stock, name, rows) {
   rowHeight = tbodyEl.rows[0]?.getBoundingClientRect().height || 34;
   updateBaseline(true);
 
+  // 手机端把结果滚到视口内，滚动区域才能正常触摸滑动
+  if (window.matchMedia('(max-width: 768px)').matches) {
+    inputEl?.blur();
+    setTimeout(() => card.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
+  }
+
   scrollEl.addEventListener('scroll', () => {
     if (scrollRaf) return;
     scrollRaf = requestAnimationFrame(() => {
@@ -284,6 +290,10 @@ export function init(container) {
   submitEl = container.querySelector('#sc-submit');
   statusEl = container.querySelector('#sc-status');
   outputEl = container.querySelector('#sc-output');
+
+  // 兼容浏览器缓存里的旧版 HTML，并避免 iOS 聚焦输入框时自动放大
+  container.querySelector('.tool-subtitle')?.remove();
+  if (window.matchMedia('(max-width: 768px)').matches) inputEl.style.fontSize = '16px';
 
   submitEl.addEventListener('click', query);
   inputEl.addEventListener('keydown', (e) => {

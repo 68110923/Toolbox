@@ -55,8 +55,12 @@
   --sc-head-h: 32px;
   max-height: calc(30 * var(--sc-row-h) + var(--sc-head-h));
   overflow-y: auto;
+  touch-action: pan-y;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
+  /* 按行吸附，保证基准行完整显示在表头下方 */
+  scroll-snap-type: y mandatory;
+  scroll-padding-top: var(--sc-head-h);
 }
 .tool-stock-calculator .sc-scroll:focus-visible {
   outline: 2px solid var(--color-primary);
@@ -88,7 +92,10 @@
   color: var(--color-text-secondary);
   background: var(--color-surface);
 }
-.tool-stock-calculator .sc-table tbody tr { height: var(--sc-row-h); }
+.tool-stock-calculator .sc-table tbody tr {
+  height: var(--sc-row-h);
+  scroll-snap-align: start;
+}
 .tool-stock-calculator .sc-table tbody td { height: var(--sc-row-h); padding: 0 10px; }
 .tool-stock-calculator .sc-table tbody tr:last-child td { border-bottom: none; }
 .tool-stock-calculator .sc-table tbody tr.sc-base { background: rgba(102, 126, 234, 0.1); }
@@ -104,7 +111,10 @@
 }
 
 @media (max-width: 768px) {
-  .tool-stock-calculator .sc-scroll { max-height: 65vh; }
+  .tool-stock-calculator .sc-scroll {
+    max-height: 65vh;
+    max-height: 65dvh;
+  }
 }
 
 @media (max-width: 480px) {

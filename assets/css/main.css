@@ -315,3 +315,8 @@ input, textarea, select { font-family: inherit; font-size: inherit; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--color-border); border-radius: 3px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--color-text-secondary); }
+
+/* iOS Safari 会放大字号小于 16px 的输入框 */
+@media (max-width: 768px) {
+  .input, .textarea, .select { font-size: 16px; }
+}

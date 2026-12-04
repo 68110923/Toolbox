@@ -29,7 +29,7 @@ class App {
 
   async _loadManifest() {
     try {
-      const resp = await fetch('/Toolbox/tools-manifest.json');
+      const resp = await fetch(`/Toolbox/tools-manifest.json?v=${Date.now()}`);
       this._manifest = await resp.json();
       return this._manifest.tools;
     } catch (err) {

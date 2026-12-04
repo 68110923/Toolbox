@@ -35,13 +35,13 @@ class ToolLoader {
     try {
       const toolPath = `/Toolbox/tools/${toolId}`;
 
-      const htmlResp = await fetch(`${toolPath}/index.html`);
+      const htmlResp = await fetch(`${toolPath}/index.html?v=${Date.now()}`);
       if (!htmlResp.ok) throw new Error(`HTTP ${htmlResp.status}`);
       const html = await htmlResp.text();
       container.innerHTML = html;
       container.classList.add('fade-in');
 
-      this._loadCSS(toolId, `${toolPath}/style.css`);
+      this._loadCSS(toolId, `${toolPath}/style.css?v=${Date.now()}`);
 
       const module = await import(`${toolPath}/script.js?v=${Date.now()}`);
       this._currentModule = module;
