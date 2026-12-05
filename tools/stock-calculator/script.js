@@ -12,7 +12,7 @@ const SEARCH_URL = 'https://smartbox.gtimg.cn/s3/';
 
 let inputEl, submitEl, statusEl, outputEl, loading = false;
 let scrollEl, tableEl, tbodyEl, baselineDateEl, baselineCloseEl;
-let viewRows = [], rowHeight = 34, baseIndex = -1, scrollRaf = 0;
+let viewRows = [], rowHeight = 34, baseIndex = -1, scrollRaf = 0, toastTimer = 0;
 
 // ─── 纯函数（供 tests/stock-calculator.test.js 使用） ─────
 
@@ -118,15 +118,57 @@ function setStatus(text, isError = false) {
   statusEl.classList.toggle('sc-error', isError);
 }
 
+/** 单元格文字统一包一层 span，点击文字复制、点击空白区域滚动 */
+function cellSpan(td) {
+  let span = td.querySelector('.sc-cell-text');
+  if (!span) {
+    td.textContent = '';
+    span = document.createElement('span');
+    span.className = 'sc-cell-text';
+    td.appendChild(span);
+  }
+  return span;
+}
+
 function setPctCell(td, pct) {
+  const span = cellSpan(td);
   if (pct == null || !Number.isFinite(pct)) {
-    td.textContent = '—';
+    span.textContent = '—';
     td.className = '';
     return;
   }
   const rounded = Math.round(pct * 100) / 100;
-  td.textContent = `${rounded > 0 ? '+' : ''}${rounded.toFixed(2)}%`;
+  span.textContent = `${rounded > 0 ? '+' : ''}${rounded.toFixed(2)}%`;
   td.className = rounded > 0 ? 'sc-up' : rounded < 0 ? 'sc-down' : '';
+}
+
+function showToast(message) {
+  let toast = document.querySelector('.sc-toast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.className = 'sc-toast';
+    document.body.appendChild(toast);
+  }
+  toast.textContent = message;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 1200);
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+  }
+  showToast('已复制');
 }
 
 /** 手机端让结果区填满剩余视口，并保证至少 18 行 */
@@ -164,7 +206,7 @@ function updateBaseline(force = false) {
   const end = Math.min(viewRows.length, index + WINDOW);
   for (let i = Math.max(0, index - 1); i < end; i++) {
     const tr = tbodyEl.rows[i];
-    tr.cells[3].textContent = i >= index ? String(i - index + 1) : '';
+    cellSpan(tr.cells[3]).textContent = i >= index ? String(i - index + 1) : '';
     setPctCell(tr.cells[4], changeToBase(viewRows[i].close, baseClose));
   }
 
@@ -230,16 +272,22 @@ function render(stock, name, rows) {
   tbodyEl = table.createTBody();
   for (const row of display) {
     const tr = tbodyEl.insertRow();
-    tr.insertCell().textContent = row.date;
-    tr.insertCell().textContent = row.close.toFixed(2);
+    cellSpan(tr.insertCell()).textContent = row.date;
+    cellSpan(tr.insertCell()).textContent = row.close.toFixed(2);
     setPctCell(tr.insertCell(), row.dayPct);
     tr.insertCell(); // 编号会在基准变化时写入
-    tr.insertCell().textContent = '—';
+    cellSpan(tr.insertCell()).textContent = '—';
   }
 
   tbodyEl.addEventListener('click', (e) => {
     const tr = e.target.closest('tr');
     if (!tr || tr.parentElement !== tbodyEl) return;
+
+    const textEl = e.target.closest('.sc-cell-text');
+    if (textEl) {
+      copyText(textEl.textContent);
+      return;
+    }
     scrollEl.scrollTo({ top: tr.sectionRowIndex * rowHeight, behavior: 'smooth' });
   });
 
@@ -347,6 +395,9 @@ export function destroy() {
   window.visualViewport?.removeEventListener('resize', fitMobileHeight);
   if (scrollRaf) cancelAnimationFrame(scrollRaf);
   scrollRaf = 0;
+  clearTimeout(toastTimer);
+  toastTimer = 0;
+  document.querySelector('.sc-toast')?.remove();
   inputEl = null;
   submitEl = null;
   statusEl = null;

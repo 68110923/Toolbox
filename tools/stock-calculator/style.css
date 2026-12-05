@@ -150,6 +150,25 @@
   color: var(--color-text-secondary);
 }
 
+.sc-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  transform: translate(-50%, 8px);
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.78);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 500;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 9999;
+}
+.sc-toast.show { opacity: 1; transform: translate(-50%, 0); }
+[data-theme="dark"] .sc-toast { background: rgba(255, 255, 255, 0.92); color: #000; }
+
 @media (max-width: 768px) {
   .tool-stock-calculator h2 { margin-bottom: 8px; }
   .tool-stock-calculator .sc-status { min-height: 0; margin-bottom: 0; }
