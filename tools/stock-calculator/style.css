@@ -130,7 +130,12 @@
 .tool-stock-calculator .sc-table tbody tr {
   height: var(--sc-row-h);
   scroll-snap-align: start;
+  cursor: pointer;
 }
+@media (hover: hover) {
+  .tool-stock-calculator .sc-table tbody tr:hover { background: var(--color-surface-hover); }
+}
+.tool-stock-calculator .sc-table tbody tr:active { background: var(--color-surface-hover); }
 .tool-stock-calculator .sc-table tbody td { height: var(--sc-row-h); padding: 0 12px; }
 .tool-stock-calculator .sc-table tbody tr:last-child td { border-bottom: none; }
 .tool-stock-calculator .sc-table tbody tr.sc-base { background: rgba(0, 122, 255, 0.08); }

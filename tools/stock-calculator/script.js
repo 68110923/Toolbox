@@ -237,6 +237,12 @@ function render(stock, name, rows) {
     tr.insertCell().textContent = '—';
   }
 
+  tbodyEl.addEventListener('click', (e) => {
+    const tr = e.target.closest('tr');
+    if (!tr || tr.parentElement !== tbodyEl) return;
+    scrollEl.scrollTo({ top: tr.sectionRowIndex * rowHeight, behavior: 'smooth' });
+  });
+
   scrollEl.appendChild(table);
   card.append(head, baseline, scrollEl);
   outputEl.appendChild(card);
